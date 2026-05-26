@@ -7,6 +7,7 @@ import {
   UpdateBookingBody,
   UpdatePaymentStatusBody,
 } from "@workspace/api-zod";
+import { sendBookingApprovedEmail, sendBookingRejectedEmail } from "../lib/email";
 
 const router = Router();
 
@@ -225,7 +226,20 @@ router.post("/:id/approve", async (req, res) => {
       where: eq(bookingsTable.id, id),
       with: { room: true, userProfile: true },
     });
+
     res.json(full);
+
+    // Send confirmation email (non-blocking — don't fail the request if email fails)
+    if (full) {
+      sendBookingApprovedEmail({
+        guestName: full.guestName,
+        guestEmail: full.guestEmail,
+        roomName: full.room?.name ?? `Room ${full.roomId}`,
+        checkIn: full.checkIn,
+        checkOut: full.checkOut,
+        bookingId: full.id,
+      }).catch((err) => req.log.error({ err }, "Approval email send failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to approve booking");
     res.status(500).json({ error: "Internal server error" });
@@ -251,7 +265,20 @@ router.post("/:id/reject", async (req, res) => {
       where: eq(bookingsTable.id, id),
       with: { room: true, userProfile: true },
     });
+
     res.json(full);
+
+    // Send rejection email (non-blocking — don't fail the request if email fails)
+    if (full) {
+      sendBookingRejectedEmail({
+        guestName: full.guestName,
+        guestEmail: full.guestEmail,
+        roomName: full.room?.name ?? `Room ${full.roomId}`,
+        checkIn: full.checkIn,
+        checkOut: full.checkOut,
+        bookingId: full.id,
+      }).catch((err) => req.log.error({ err }, "Rejection email send failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to reject booking");
     res.status(500).json({ error: "Internal server error" });

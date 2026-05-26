@@ -1,0 +1,127 @@
+Title:
+El Aleph, Cottage Rental Calendar Management Web Application
+
+Objective
+Build a full-stack web Calendar to manage "El Aleph" cottage rental, including booking lifecycle management, and guest registration.
+
+1. System Architecture
+Design a modular system with two main components:
+1.1 Calendar – Core Application
+Central Calendar for room availability management, users, and bookings.
+
+Core Features:
+a. User Roles
+    • Admin (Manager): 
+        ◦ Full access to manage rooms, bookings, pricing, and users
+    • Guest (Registered User): 
+        ◦ Can register, view availability, and request bookings
+    • Public (Web public):
+        ◦ Can view availability, but must register to request bookings.
+
+b. Guest Registration
+    • Required before making a booking request
+    • Two step registration
+    First, registration.
+        ◦ Email (must be verified via email confirmation) 
+        ◦ User Name
+        ◦ Password
+    Second, profile completion
+        ◦ First Name
+        ◦ Surname Name
+        ◦ Country of recidency
+        ◦ City of recidency
+        ◦ Phone Number
+        ◦ Defalut language selection
+
+c. Availability Calendar
+    • Central calendar shared by Admin, registered users and Public.
+    - Clear view:
+        - Navegation menue for next and previous month.
+        -
+    • Displays: 
+        ◦ Available rooms
+        ◦ Pending requests
+        ◦ Confirmed bookings
+    • Must support: 
+        ◦ Multi-room (multiple rooms available at B&B cottages) 
+          Room 1 , two single beds
+          Room 2, 1 double beed
+        ◦ Date range selection and restriction rules. 
+          Implement a minimal 3 days booking rule. Admin should be able to change these restrictions extending or reducing the minimal days booking depending on the years seasons and months. 
+
+d. Booking Lifecycle
+Each booking must follow a defined state machine:
+    • Available → Requested → Booked
+Flow:
+    1. Guest selects available dates and submits a booking request 
+    2. Booking status becomes Requested 
+    3. Admin reviews request and payment status 
+    4. Admin manually confirms → if ok, status becomes Booked, if requirements are not met status becomes Available. 
+
+
+e. Booking Management (Admin)
+    • View all bookings by status 
+    • Approve / reject requests 
+    • Modify bookings 
+    • Track payment status (paid / pending) 
+
+f. Multi-language Support (i18n)
+    • Available languages: 
+        ◦ English 
+        ◦ Spanish 
+        ◦ Portuguese 
+        ◦ French 
+        ◦ Italian 
+        ◦ Swedish 
+    • Language selection stored per user 
+
+
+2. DB
+	• Use DB to store data for Projects
+    • Authentication: Auth (email verification)
+    • User profile information
+
+
+3. Non-Functional Requirements
+    • Responsive UI (mobile + desktop) 
+    • Clean, minimal calendar UX 
+    • Scalable architecture 
+    • Secure handling of user data 
+    • Timezone-aware booking system
+          Keep interface view and all notifications on local time UTC-3
+
+5. Suggested Tech Stack (optional but recommended)
+    • Frontend: React / Next.js 
+    • Backend: Node.js (API routes or serverless functions) 
+    • Database: PostgreSQL
+    • Calendar UI, FullCalendar: mobile-first philosophy
+        - Desktop view,(1280x720 - 2560x1400) display 4 month at a time.
+        - Tablet view, (768x1024- 1280x800) display 1 month at a time.
+        - Mobile view, (360x640 - 430x932) display weeks, stacked vertically.
+
+
+6. Expected Deliverables
+    • Functional web application
+        -Key brand colors:
+            Primary (deep brown): #663D22
+            Accent (warm gold): #C8852A
+            Background (warm white): #F9F7F4
+    • Central UI, Calendar view same for Admin, registered users and public.
+    • Admin pannel:
+        -  New bookings, to allow administrator to manually add new bookings.
+        -  Reservations (tab):
+            ◦ View Requests, approve / reject.
+                - Date requested
+                - Payment status (Requested, Advance payed, fully payed)
+                - Date approved (moved to booked)
+                - Print registration, (make pdf, event requeste status and user information)
+            ◦ Users (tab):
+               - Agenda, View registerd users contact information.
+               - Print, user contact information (make pdf)
+    • Registered users pannel:
+     -  My Profile
+     -  My bookinds
+    • Register button, clearly visible inviting Public to register to request new bookings button, change to sign in for Admin and Registered users.
+
+
+

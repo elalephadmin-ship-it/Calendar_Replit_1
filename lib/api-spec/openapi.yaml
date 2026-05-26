@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: El Aleph Cottage Rental API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: rooms
+    description: Room management
+  - name: bookings
+    description: Booking lifecycle management
+  - name: users
+    description: User profile management
+  - name: availability
+    description: Availability queries
+  - name: min-stay
+    description: Minimum stay rules
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,388 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all rooms
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+
+  /rooms/{id}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get room by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Not found
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings (admin sees all, users see own)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [requested, booked, cancelled]
+        - name: roomId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: userId
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a booking request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Created booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Validation error
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update a booking (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdate"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+    delete:
+      operationId: deleteBooking
+      tags: [bookings]
+      summary: Delete a booking (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /bookings/{id}/approve:
+    post:
+      operationId: approveBooking
+      tags: [bookings]
+      summary: Admin approves booking request → status becomes booked
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/reject:
+    post:
+      operationId: rejectBooking
+      tags: [bookings]
+      summary: Admin rejects booking request → status returns to available
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/payment:
+    patch:
+      operationId: updatePaymentStatus
+      tags: [bookings]
+      summary: Update payment status for a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentUpdate"
+      responses:
+        "200":
+          description: Payment status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /availability:
+    get:
+      operationId: getAvailability
+      tags: [availability]
+      summary: Get availability for a date range
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Availability grid
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvailabilityEntry"
+
+  /booking-stats:
+    get:
+      operationId: getBookingStats
+      tags: [bookings]
+      summary: Dashboard booking statistics summary
+      responses:
+        "200":
+          description: Booking stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStats"
+
+  /min-stay-rules:
+    get:
+      operationId: listMinStayRules
+      tags: [min-stay]
+      summary: List minimum stay rules
+      responses:
+        "200":
+          description: List of min stay rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MinStayRule"
+    post:
+      operationId: createMinStayRule
+      tags: [min-stay]
+      summary: Create a minimum stay rule (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MinStayRuleInput"
+      responses:
+        "201":
+          description: Created rule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MinStayRule"
+
+  /min-stay-rules/{id}:
+    patch:
+      operationId: updateMinStayRule
+      tags: [min-stay]
+      summary: Update a minimum stay rule (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MinStayRuleUpdate"
+      responses:
+        "200":
+          description: Updated rule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MinStayRule"
+    delete:
+      operationId: deleteMinStayRule
+      tags: [min-stay]
+      summary: Delete a minimum stay rule (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /users/me:
+    get:
+      operationId: getMyProfile
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found (profile not yet created)
+    put:
+      operationId: upsertMyProfile
+      tags: [users]
+      summary: Create or update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileInput"
+      responses:
+        "200":
+          description: Upserted profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all user profiles (admin only)
+      responses:
+        "200":
+          description: List of user profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserProfile"
+
+  /users/{id}:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile by ID (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +424,252 @@ components:
       required:
         - status
 
+    Room:
+      type: object
+      required: [id, name, description, bedType, capacity, isActive]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        bedType:
+          type: string
+        capacity:
+          type: integer
+        isActive:
+          type: boolean
+
+    Booking:
+      type: object
+      required: [id, roomId, userId, guestName, guestEmail, checkIn, checkOut, status, paymentStatus, createdAt]
+      properties:
+        id:
+          type: integer
+        roomId:
+          type: integer
+        userId:
+          type: ["string", "null"]
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        guestPhone:
+          type: ["string", "null"]
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [requested, booked, cancelled]
+        paymentStatus:
+          type: string
+          enum: [pending, advance_paid, fully_paid]
+        notes:
+          type: ["string", "null"]
+        approvedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        room:
+          $ref: "#/components/schemas/Room"
+        userProfile:
+          oneOf:
+            - $ref: "#/components/schemas/UserProfile"
+            - type: "null"
+
+    BookingInput:
+      type: object
+      required: [roomId, checkIn, checkOut]
+      properties:
+        roomId:
+          type: integer
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        guestName:
+          type: ["string", "null"]
+        guestEmail:
+          type: ["string", "null"]
+        guestPhone:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    BookingUpdate:
+      type: object
+      properties:
+        roomId:
+          type: ["integer", "null"]
+        checkIn:
+          type: ["string", "null"]
+          format: date
+        checkOut:
+          type: ["string", "null"]
+          format: date
+        guestName:
+          type: ["string", "null"]
+        guestEmail:
+          type: ["string", "null"]
+        guestPhone:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        paymentStatus:
+          type: ["string", "null"]
+          enum: [pending, advance_paid, fully_paid, null]
+
+    PaymentUpdate:
+      type: object
+      required: [paymentStatus]
+      properties:
+        paymentStatus:
+          type: string
+          enum: [pending, advance_paid, fully_paid]
+
+    AvailabilityEntry:
+      type: object
+      required: [date, roomId, status]
+      properties:
+        date:
+          type: string
+          format: date
+        roomId:
+          type: integer
+        status:
+          type: string
+          enum: [available, requested, booked]
+        bookingId:
+          type: ["integer", "null"]
+
+    BookingStats:
+      type: object
+      required: [totalRequested, totalBooked, totalCancelled, pendingPayment, advancePaid, fullyPaid, upcomingCheckIns, upcomingCheckOuts]
+      properties:
+        totalRequested:
+          type: integer
+        totalBooked:
+          type: integer
+        totalCancelled:
+          type: integer
+        pendingPayment:
+          type: integer
+        advancePaid:
+          type: integer
+        fullyPaid:
+          type: integer
+        upcomingCheckIns:
+          type: integer
+        upcomingCheckOuts:
+          type: integer
+
+    MinStayRule:
+      type: object
+      required: [id, minNights, startDate, endDate]
+      properties:
+        id:
+          type: integer
+        minNights:
+          type: integer
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        label:
+          type: ["string", "null"]
+
+    MinStayRuleInput:
+      type: object
+      required: [minNights, startDate, endDate]
+      properties:
+        minNights:
+          type: integer
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        label:
+          type: ["string", "null"]
+
+    MinStayRuleUpdate:
+      type: object
+      properties:
+        minNights:
+          type: ["integer", "null"]
+        startDate:
+          type: ["string", "null"]
+          format: date
+        endDate:
+          type: ["string", "null"]
+          format: date
+        label:
+          type: ["string", "null"]
+
+    UserProfile:
+      type: object
+      required: [id, clerkUserId, email, username, role, isProfileComplete, createdAt]
+      properties:
+        id:
+          type: integer
+        clerkUserId:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+        role:
+          type: string
+          enum: [admin, guest]
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        preferredLanguage:
+          type: string
+          enum: [en, es, pt, fr, it, sv]
+        isProfileComplete:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    UserProfileInput:
+      type: object
+      required: [email, username]
+      properties:
+        email:
+          type: string
+        username:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        preferredLanguage:
+          type: string
+          enum: [en, es, pt, fr, it, sv]

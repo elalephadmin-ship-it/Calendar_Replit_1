@@ -7,7 +7,7 @@ import {
   UpdateBookingBody,
   UpdatePaymentStatusBody,
 } from "@workspace/api-zod";
-import { sendBookingApprovedEmail, sendBookingRejectedEmail, sendBookingRequestedEmail } from "../lib/email";
+import { sendBookingApprovedEmail, sendBookingRejectedEmail, sendBookingRequestedEmail, sendAdminNewBookingAlert } from "../lib/email";
 
 const router = Router();
 

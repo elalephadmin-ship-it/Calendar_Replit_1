@@ -32,6 +32,125 @@ function nights(checkIn: string, checkOut: string): number {
   return Math.round((b.getTime() - a.getTime()) / 86400000);
 }
 
+export async function sendAdminNewBookingAlert(data: BookingEmailData): Promise<void> {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) {
+    logger.warn({ bookingId: data.bookingId }, "ADMIN_EMAIL not set — skipping admin alert");
+    return;
+  }
+
+  const n = nights(data.checkIn, data.checkOut);
+  const subject = `New booking request #${data.bookingId} — ${data.guestName}`;
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F9F7F4;font-family:Georgia,serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F9F7F4;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#663D22;padding:28px 40px;">
+              <p style="margin:0;color:#C8852A;font-size:12px;letter-spacing:3px;text-transform:uppercase;">El Aleph Retreat — Admin</p>
+              <h1 style="margin:6px 0 0;color:#F9F7F4;font-size:22px;font-weight:normal;">New Booking Request</h1>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding:36px 40px;">
+              <p style="margin:0 0 20px;color:#5a4232;font-size:15px;line-height:1.6;">
+                A new booking request has been submitted and is awaiting your review.
+              </p>
+              <!-- Booking details -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F9F7F4;border-left:4px solid #C8852A;border-radius:4px;margin:0 0 24px;">
+                <tr>
+                  <td style="padding:24px;">
+                    <p style="margin:0 0 4px;color:#C8852A;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Reference</p>
+                    <p style="margin:0 0 20px;color:#663D22;font-size:22px;font-weight:bold;">#${data.bookingId}</p>
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding:8px 0;border-bottom:1px solid #e8e0d8;">
+                          <span style="color:#8a7060;font-size:13px;">Guest</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;font-weight:bold;">${data.guestName}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;border-bottom:1px solid #e8e0d8;">
+                          <span style="color:#8a7060;font-size:13px;">Email</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;">${data.guestEmail}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;border-bottom:1px solid #e8e0d8;">
+                          <span style="color:#8a7060;font-size:13px;">Room</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;font-weight:bold;">${data.roomName}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;border-bottom:1px solid #e8e0d8;">
+                          <span style="color:#8a7060;font-size:13px;">Check-in</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;">${formatDate(data.checkIn)}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;border-bottom:1px solid #e8e0d8;">
+                          <span style="color:#8a7060;font-size:13px;">Check-out</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;">${formatDate(data.checkOut)}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;">
+                          <span style="color:#8a7060;font-size:13px;">Duration</span>
+                          <span style="float:right;color:#3d2a1a;font-size:14px;">${n} night${n !== 1 ? "s" : ""}</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0;color:#5a4232;font-size:14px;line-height:1.6;">
+                Log in to the admin panel to approve or reject this request.
+              </p>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#F9F7F4;border-top:1px solid #e8e0d8;padding:20px 40px;text-align:center;">
+              <p style="margin:0;color:#8a7060;font-size:12px;">
+                El Aleph Retreat &mdash; Admin Notification &mdash; Argentina (UTC-3)
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM_ADDRESS,
+      to: adminEmail,
+      subject,
+      html,
+    });
+    if (error) {
+      logger.warn({ error, bookingId: data.bookingId }, "Resend API returned an error for admin alert email");
+    } else {
+      logger.info({ bookingId: data.bookingId, to: adminEmail }, "Admin new-booking alert sent");
+    }
+  } catch (err) {
+    logger.error({ err, bookingId: data.bookingId }, "Failed to send admin alert email");
+  }
+}
+
 export async function sendBookingRequestedEmail(data: BookingEmailData): Promise<void> {
   const n = nights(data.checkIn, data.checkOut);
   const subject = `We received your booking request — ${APP_NAME}`;

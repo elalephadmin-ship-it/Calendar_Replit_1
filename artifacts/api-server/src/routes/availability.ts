@@ -1,16 +1,16 @@
 import { Router } from "express";
 import { db, bookingsTable, roomsTable } from "@workspace/db";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
-import { GetAvailabilityQueryParams } from "@workspace/api-zod";
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const router = Router();
 
 router.get("/", async (req, res) => {
   try {
-    const parsed = GetAvailabilityQueryParams.safeParse(req.query);
-    if (!parsed.success) return res.status(400).json({ error: "startDate and endDate required" });
-
-    const { startDate, endDate } = parsed.data;
+    const { startDate, endDate } = req.query as Record<string, string>;
+    if (!startDate || !endDate || !DATE_RE.test(startDate) || !DATE_RE.test(endDate)) {
+      return res.status(400).json({ error: "startDate and endDate are required (YYYY-MM-DD)" });
+    }
 
     const rooms = await db.select().from(roomsTable).where(eq(roomsTable.isActive, true));
 

@@ -7,7 +7,7 @@ import {
   UpdateBookingBody,
   UpdatePaymentStatusBody,
 } from "@workspace/api-zod";
-import { sendBookingApprovedEmail, sendBookingRejectedEmail } from "../lib/email";
+import { sendBookingApprovedEmail, sendBookingRejectedEmail, sendBookingRequestedEmail } from "../lib/email";
 
 const router = Router();
 
@@ -124,6 +124,18 @@ router.post("/", async (req, res) => {
     });
 
     res.status(201).json(full);
+
+    // Send request acknowledgement email (non-blocking)
+    if (full) {
+      sendBookingRequestedEmail({
+        guestName: full.guestName,
+        guestEmail: full.guestEmail,
+        roomName: full.room?.name ?? `Room ${full.roomId}`,
+        checkIn: full.checkIn,
+        checkOut: full.checkOut,
+        bookingId: full.id,
+      }).catch((err) => req.log.error({ err }, "Request acknowledgement email send failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to create booking");
     res.status(500).json({ error: "Internal server error" });

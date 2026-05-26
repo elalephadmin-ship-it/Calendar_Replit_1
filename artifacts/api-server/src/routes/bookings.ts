@@ -125,16 +125,22 @@ router.post("/", async (req, res) => {
 
     res.status(201).json(full);
 
-    // Send request acknowledgement email (non-blocking)
+    // Send emails (non-blocking)
     if (full) {
-      sendBookingRequestedEmail({
+      const emailData = {
         guestName: full.guestName,
         guestEmail: full.guestEmail,
         roomName: full.room?.name ?? `Room ${full.roomId}`,
         checkIn: full.checkIn,
         checkOut: full.checkOut,
         bookingId: full.id,
-      }).catch((err) => req.log.error({ err }, "Request acknowledgement email send failed"));
+      };
+      sendBookingRequestedEmail(emailData).catch((err) =>
+        req.log.error({ err }, "Request acknowledgement email send failed"),
+      );
+      sendAdminNewBookingAlert(emailData).catch((err) =>
+        req.log.error({ err }, "Admin alert email send failed"),
+      );
     }
   } catch (err) {
     req.log.error({ err }, "Failed to create booking");

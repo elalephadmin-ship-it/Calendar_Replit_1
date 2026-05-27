@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useLocation } from "wouter";
 import { useGetMyProfile, useUpsertMyProfile, getGetMyProfileQueryKey, useListBookings } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -22,6 +23,7 @@ const profileSchema = z.object({
 });
 
 export function Profile() {
+  const [, navigate] = useLocation();
   const { data: profile, isLoading } = useGetMyProfile();
   const upsertProfile = useUpsertMyProfile();
   const queryClient = useQueryClient();
@@ -60,6 +62,7 @@ export function Profile() {
   }, [profile, form]);
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
+    const wasComplete = profile?.isProfileComplete ?? false;
     upsertProfile.mutate({
       data: {
         email: profile?.email ?? "",
@@ -68,8 +71,13 @@ export function Profile() {
       }
     }, {
       onSuccess: () => {
-        toast({ title: "Profile updated" });
         queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
+        if (!wasComplete) {
+          toast({ title: "Profile complete", description: "Welcome! Check the calendar for availability." });
+          navigate("/");
+        } else {
+          toast({ title: "Profile updated" });
+        }
       },
       onError: () => {
         toast({ title: "Failed to update profile", variant: "destructive" });

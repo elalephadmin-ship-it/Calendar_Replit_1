@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useUser } from "@clerk/react";
 import { useGetMyProfile, useUpsertMyProfile, getGetMyProfileQueryKey, useListBookings } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -22,6 +23,7 @@ const profileSchema = z.object({
 });
 
 export function Profile() {
+  const { user: clerkUser } = useUser();
   const { data: profile, isLoading } = useGetMyProfile();
   const upsertProfile = useUpsertMyProfile();
   const queryClient = useQueryClient();
@@ -60,13 +62,17 @@ export function Profile() {
   }, [profile, form]);
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
-    if (!profile) return;
+    const email =
+      profile?.email ||
+      clerkUser?.primaryEmailAddress?.emailAddress ||
+      "";
+    const username =
+      profile?.username ||
+      clerkUser?.username ||
+      clerkUser?.primaryEmailAddress?.emailAddress ||
+      "";
     upsertProfile.mutate({
-      data: {
-        email: profile.email,
-        username: profile.username,
-        ...data,
-      }
+      data: { email, username, ...data }
     }, {
       onSuccess: () => {
         toast({ title: "Profile updated" });

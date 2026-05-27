@@ -24,7 +24,25 @@ router.get("/me", async (req, res) => {
       .from(usersTable)
       .where(eq(usersTable.clerkUserId, userId));
 
-    if (!profile) return res.status(404).json({ error: "Profile not found" });
+    if (!profile) {
+      // User is authenticated via Clerk but has no DB record yet.
+      // Return a stub so the frontend can render the profile completion form.
+      return res.json({
+        clerkUserId: userId,
+        email: null,
+        username: null,
+        firstName: null,
+        lastName: null,
+        country: null,
+        city: null,
+        phone: null,
+        preferredLanguage: "en",
+        role: "guest",
+        isProfileComplete: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
     res.json(profile);
   } catch (err) {
     req.log.error({ err }, "Failed to get my profile");

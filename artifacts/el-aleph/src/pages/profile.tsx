@@ -74,7 +74,7 @@ export function Profile() {
         queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
         if (!wasComplete) {
           toast({ title: "Profile complete", description: "Welcome! Check the calendar for availability." });
-          navigate("/");
+          navigate("/calendar");
         } else {
           toast({ title: "Profile updated" });
         }

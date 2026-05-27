@@ -12,12 +12,6 @@ export function Home() {
       <section className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2">
           <div className="p-8 md:p-12 flex flex-col justify-center">
-            <h1 className="text-4xl md:text-5xl font-serif font-bold text-primary mb-4 leading-tight">
-              {t("hero.title")}
-            </h1>
-            <p className="text-lg text-muted-foreground mb-8">
-              {t("hero.subtitle")}
-            </p>
             <div className="flex flex-wrap gap-4">
               <Show when="signed-out">
                 <Button size="lg" className="text-lg px-8" asChild>

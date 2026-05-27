@@ -28,7 +28,7 @@ router.get("/me", async (req, res) => {
       // User is authenticated via Clerk but has no DB record yet.
       // Fetch their real email/username from Clerk so the frontend can
       // pre-populate the profile form and submit a valid PUT body.
-      const clerkUser = await clerkClient().users.getUser(userId);
+      const clerkUser = await clerkClient.users.getUser(userId);
       const email =
         clerkUser.emailAddresses.find(
           (e) => e.id === clerkUser.primaryEmailAddressId,

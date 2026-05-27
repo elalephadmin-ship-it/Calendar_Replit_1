@@ -14,6 +14,7 @@ import NotFound from "@/pages/not-found";
 import { Layout } from "@/components/layout";
 import { Home } from "@/pages/home";
 import { Profile } from "@/pages/profile";
+import { MyBookings } from "@/pages/my-bookings";
 import { BookingNew } from "@/pages/booking-new";
 import { AdminDashboard } from "@/pages/admin-dashboard";
 import { AdminBookings } from "@/pages/admin-bookings";
@@ -191,6 +192,10 @@ function ClerkProviderWithRoutes() {
                   
                   <Route path="/profile">
                     <ProtectedRoute><Profile /></ProtectedRoute>
+                  </Route>
+
+                  <Route path="/bookings">
+                    <ProtectedRoute><MyBookings /></ProtectedRoute>
                   </Route>
                   
                   <Route path="/bookings/new">

@@ -33,6 +33,11 @@ export function Layout({ children }: { children: ReactNode }) {
               <Link href="/calendar" className={`text-sm font-medium transition-colors hover:text-primary ${location === '/calendar' || location === '/' ? 'text-primary' : 'text-muted-foreground'}`}>
                 {t('nav.calendar')}
               </Link>
+              {!isAdmin && user && (
+                <Link href="/bookings" className={`text-sm font-medium transition-colors hover:text-primary ${location === '/bookings' ? 'text-primary' : 'text-muted-foreground'}`}>
+                  My Bookings
+                </Link>
+              )}
               {isAdmin && (
                 <Link href="/admin" className={`text-sm font-medium transition-colors hover:text-primary ${location.startsWith('/admin') ? 'text-primary' : 'text-muted-foreground'}`}>
                   {t('nav.admin')}

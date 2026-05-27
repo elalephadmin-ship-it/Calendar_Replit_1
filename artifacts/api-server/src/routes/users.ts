@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { getAuth } from "@clerk/express";
+import { getAuth, clerkClient } from "@clerk/express";
 import { UpsertMyProfileBody } from "@workspace/api-zod";
 
 const router = Router();
@@ -26,13 +26,20 @@ router.get("/me", async (req, res) => {
 
     if (!profile) {
       // User is authenticated via Clerk but has no DB record yet.
-      // Return a stub so the frontend can render the profile completion form.
+      // Fetch their real email/username from Clerk so the frontend can
+      // pre-populate the profile form and submit a valid PUT body.
+      const clerkUser = await clerkClient().users.getUser(userId);
+      const email =
+        clerkUser.emailAddresses.find(
+          (e) => e.id === clerkUser.primaryEmailAddressId,
+        )?.emailAddress ?? "";
+      const username = clerkUser.username ?? email;
       return res.json({
         clerkUserId: userId,
-        email: null,
-        username: null,
-        firstName: null,
-        lastName: null,
+        email,
+        username,
+        firstName: clerkUser.firstName ?? null,
+        lastName: clerkUser.lastName ?? null,
         country: null,
         city: null,
         phone: null,
@@ -56,7 +63,10 @@ router.put("/me", async (req, res) => {
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
     const parsed = UpsertMyProfileBody.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: "Invalid data" });
+    if (!parsed.success) {
+      req.log.warn({ issues: parsed.error.issues, body: req.body }, "PUT /me validation failed");
+      return res.status(400).json({ error: "Invalid data", issues: parsed.error.issues });
+    }
 
     const { email, username, firstName, lastName, country, city, phone, preferredLanguage } =
       parsed.data;

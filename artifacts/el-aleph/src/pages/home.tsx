@@ -1,32 +1,28 @@
 import { CalendarView } from "@/components/calendar-view";
-import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { Show } from "@clerk/react";
 
 export function Home() {
-  const { t } = useI18n();
 
   return (
     <div className="flex flex-col gap-12">
       <section className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2">
           <div className="p-8 md:p-12 flex flex-col justify-center">
-            <div className="flex flex-wrap gap-4">
-              <Show when="signed-out">
-                <Button size="lg" className="text-lg px-8" asChild>
-                  <Link href="/sign-up">{t("nav.register")}</Link>
-                </Button>
-                <Button variant="outline" size="lg" className="text-lg px-8" asChild>
-                  <Link href="/sign-in">{t("nav.signIn")}</Link>
-                </Button>
-              </Show>
-              <Show when="signed-in">
-                <Button size="lg" className="text-lg px-8" asChild>
-                  <Link href="/bookings/new">Request a Booking</Link>
-                </Button>
-              </Show>
-            </div>
+            <Show when="signed-out">
+              <p className="text-muted-foreground leading-relaxed">
+                Register to request a booking, or{" "}
+                <Link href="/sign-in" className="text-primary underline underline-offset-4 hover:text-accent">
+                  sign in
+                </Link>{" "}
+                if you already have an account.
+              </p>
+            </Show>
+            <Show when="signed-in">
+              <p className="text-muted-foreground leading-relaxed">
+                Welcome back. Use the calendar below to check availability or visit your profile to manage bookings.
+              </p>
+            </Show>
           </div>
           <div className="bg-muted hidden md:block relative min-h-[300px]">
             {/* Placeholder for a lovely mountain cabin image */}

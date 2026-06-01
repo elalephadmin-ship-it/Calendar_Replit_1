@@ -4,6 +4,7 @@ import { Show, useClerk, useUser } from "@clerk/react";
 import { useGetMyProfile } from "@workspace/api-client-react";
 import { Button } from "./ui/button";
 import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "@/components/language-selector";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { signOut } = useClerk();
@@ -14,7 +15,7 @@ export function Layout({ children }: { children: ReactNode }) {
       queryKey: ['getMyProfile']
     }
   });
-  const { t, language, setLanguage } = useI18n();
+  const { t } = useI18n();
   const [location] = useLocation();
 
   const isAdmin = profile?.role === 'admin';
@@ -35,7 +36,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
               {!isAdmin && user && (
                 <Link href="/bookings" className={`text-sm font-medium transition-colors hover:text-primary ${location === '/bookings' ? 'text-primary' : 'text-muted-foreground'}`}>
-                  My Bookings
+                  {t('nav.myBookings')}
                 </Link>
               )}
               {isAdmin && (
@@ -47,18 +48,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4">
-            <select 
-              value={language} 
-              onChange={(e) => setLanguage(e.target.value as any)}
-              className="text-sm bg-transparent border-none text-muted-foreground hover:text-primary outline-none cursor-pointer"
-            >
-              <option value="en">EN</option>
-              <option value="es">ES</option>
-              <option value="pt">PT</option>
-              <option value="fr">FR</option>
-              <option value="it">IT</option>
-              <option value="sv">SV</option>
-            </select>
+            <LanguageSelector className="border-none" />
 
             <Show when="signed-out">
               <div className="flex items-center gap-2">
@@ -91,8 +81,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border py-8 bg-card mt-auto">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p className="font-serif italic mb-2">El Aleph — A quiet mountain retreat</p>
-          <p>&copy; {new Date().getFullYear()} El Aleph. All rights reserved.</p>
+          <p className="font-serif italic mb-2">{t('footer.tagline')}</p>
+          <p>&copy; {new Date().getFullYear()} El Aleph. {t('footer.copyright')}</p>
         </div>
       </footer>
     </div>

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { isLanguage, useI18n } from "@/lib/i18n";
 
 const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -21,6 +22,7 @@ const profileSchema = z.object({
 });
 
 export function Profile() {
+  const { setLanguage } = useI18n();
   const [, navigate] = useLocation();
   const { data: profile, isLoading } = useGetMyProfile();
   const upsertProfile = useUpsertMyProfile();
@@ -62,6 +64,9 @@ export function Profile() {
       }
     }, {
       onSuccess: () => {
+        if (isLanguage(data.preferredLanguage)) {
+          setLanguage(data.preferredLanguage);
+        }
         queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
         if (!wasComplete) {
           toast({ title: "Profile complete", description: "Welcome! Check the calendar for availability." });

@@ -1,14 +1,18 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
-const rawPort = process.env.PORT;
+const mode =
+  process.env.NODE_ENV === "production" ? "production" : "development";
+const env = loadEnv(mode, import.meta.dirname, "");
+
+const rawPort = env.PORT ?? process.env.PORT;
 
 if (!rawPort) {
   throw new Error(
-    "PORT environment variable is required but was not provided.",
+    "PORT environment variable is required but was not provided. Set it in artifacts/el-aleph/.env or export it before running dev.",
   );
 }
 
@@ -18,13 +22,18 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = env.BASE_PATH ?? process.env.BASE_PATH;
 
 if (!basePath) {
   throw new Error(
-    "BASE_PATH environment variable is required but was not provided.",
+    "BASE_PATH environment variable is required but was not provided. Set it in artifacts/el-aleph/.env (usually /).",
   );
 }
+
+const apiProxyTarget =
+  env.VITE_API_PROXY_TARGET ??
+  process.env.VITE_API_PROXY_TARGET ??
+  "http://127.0.0.1:8080";
 
 export default defineConfig({
   base: basePath,
@@ -65,6 +74,12 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+    },
+    proxy: {
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
     },
   },
   preview: {

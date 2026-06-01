@@ -1,10 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ClerkProvider, SignIn, SignUp, Show, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { I18nProvider } from "./lib/i18n";
+import { I18nProvider, useI18n } from "./lib/i18n";
+import { getClerkLocalization } from "./lib/clerk-localization";
+import { LanguageSync } from "@/components/language-sync";
+import { LanguageSelector } from "@/components/language-selector";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useGetMyProfile } from "@workspace/api-client-react";
@@ -90,19 +93,30 @@ const clerkAppearance = {
   },
 };
 
+function AuthPageShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex min-h-[100dvh] items-center justify-center bg-background px-4">
+      <div className="absolute top-4 right-4">
+        <LanguageSelector />
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function SignInPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
+    <AuthPageShell>
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
-    </div>
+    </AuthPageShell>
   );
 }
 
 function SignUpPage() {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
+    <AuthPageShell>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
-    </div>
+    </AuthPageShell>
   );
 }
 
@@ -128,7 +142,8 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
-function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) {
+function ProtectedRoute({ children, adminOnly = false }: { children: ReactNode, adminOnly?: boolean }) {
+  const { t } = useI18n();
   const { user, isLoaded } = useUser();
   const { data: profile, isLoading: profileLoading } = useGetMyProfile({
     query: {
@@ -137,7 +152,9 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
     }
   });
 
-  if (!isLoaded || (user && profileLoading)) return <div className="p-8 text-center text-muted-foreground">Loading...</div>;
+  if (!isLoaded || (user && profileLoading)) {
+    return <div className="p-8 text-center text-muted-foreground">{t("common.loading")}</div>;
+  }
   if (!user) return <Redirect to="/sign-in" />;
   
   if (adminOnly && profile?.role !== 'admin') {
@@ -153,6 +170,7 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
 
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
+  const { language } = useI18n();
 
   return (
     <ClerkProvider
@@ -161,26 +179,13 @@ function ClerkProviderWithRoutes() {
       appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        signIn: {
-          start: {
-            title: "Welcome back to El Aleph",
-            subtitle: "Sign in to manage your retreat bookings",
-          },
-        },
-        signUp: {
-          start: {
-            title: "Join El Aleph",
-            subtitle: "Register to request your cottage stay",
-          },
-        },
-      }}
+      localization={getClerkLocalization(language)}
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <I18nProvider>
+        <LanguageSync />
           <Switch>
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
@@ -223,7 +228,6 @@ function ClerkProviderWithRoutes() {
               </Layout>
             </Route>
           </Switch>
-        </I18nProvider>
       </QueryClientProvider>
     </ClerkProvider>
   );
@@ -233,7 +237,9 @@ function App() {
   return (
     <WouterRouter base={basePath}>
       <TooltipProvider>
-        <ClerkProviderWithRoutes />
+        <I18nProvider>
+          <ClerkProviderWithRoutes />
+        </I18nProvider>
         <Toaster />
       </TooltipProvider>
     </WouterRouter>
